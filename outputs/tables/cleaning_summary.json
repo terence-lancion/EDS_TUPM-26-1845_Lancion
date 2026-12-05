@@ -1,0 +1,83 @@
+{
+  "original_row_count": 906815,
+  "rows_after_required_columns": 906815,
+  "rows_removed_no_timestamp": 0,
+  "rows_removed_period_filter": 24545,
+  "rows_removed_invalid_outlet_tank": 374267,
+  "rows_removed_no_temperature": 295042,
+  "rows_removed_bad_quality": 15098,
+  "rows_removed_implausible_temperature": 0,
+  "duplicate_timestamps_removed": 0,
+  "rows_retained": 197863,
+  "flow_values_rejected": 2184,
+  "phases_identified": 8759,
+  "phases_rejected_short": 1339,
+  "phases_analysed": 7420,
+  "filter_period_start": "2022-07-01 08:38:00+00:00",
+  "filter_period_end": "2024-06-11 21:59:00+00:00",
+  "steps": [
+    {
+      "stage": "filter",
+      "description": "Rows with an unparseable or missing timestamp",
+      "rows_in": 906815,
+      "rows_out": 906815,
+      "rows_removed": 0
+    },
+    {
+      "stage": "filter",
+      "description": "Rows outside the approved operating period 2022-07-01 08:38:00+00:00 to 2024-06-11 21:59:00+00:00; the period begins at the first observation where both tank temperature sensors report",
+      "rows_in": 906815,
+      "rows_out": 882270,
+      "rows_removed": 24545
+    },
+    {
+      "stage": "filter",
+      "description": "Rows where the discharging tank is not reported as 1 or 2, so no effluent stream can be identified",
+      "rows_in": 882270,
+      "rows_out": 508003,
+      "rows_removed": 374267
+    },
+    {
+      "stage": "clean",
+      "description": "Rows missing one or both tank temperature readings; not interpolated, because a filled value would be a manufactured observation",
+      "rows_in": 508003,
+      "rows_out": 212961,
+      "rows_removed": 295042
+    },
+    {
+      "stage": "clean",
+      "description": "Rows where a temperature reading carries a quality flag other than 0",
+      "rows_in": 212961,
+      "rows_out": 197863,
+      "rows_removed": 15098
+    },
+    {
+      "stage": "clean",
+      "description": "Rows with a tank temperature outside 0-45 degrees C, not physically plausible for liquid wastewater at this plant",
+      "rows_in": 197863,
+      "rows_out": 197863,
+      "rows_removed": 0
+    },
+    {
+      "stage": "clean",
+      "description": "Duplicate records sharing one timestamp (first kept)",
+      "rows_in": 197863,
+      "rows_out": 197863,
+      "rows_removed": 0
+    },
+    {
+      "stage": "clean",
+      "description": "Inflow readings blanked as invalid (negative rate, or a quality flag other than the accepted value); the row's temperatures are kept because they remain valid observations",
+      "rows_in": 2184,
+      "rows_out": 0,
+      "rows_removed": 2184
+    },
+    {
+      "stage": "cooling rate",
+      "description": "Discharge phases shorter than 10 minutes or with fewer than 5 readings, which cannot show a thermal trend",
+      "rows_in": 8759,
+      "rows_out": 7420,
+      "rows_removed": 1339
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Analysis and methodology{% endblock %}
+{% block heading %}Analysis and methodology{% endblock %}
+{% block subheading %}How the numbers on the dashboard are produced, and what limits them.{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <h2>Dataset provenance</h2>
+  <p class="small">{{ dataset_citation }}</p>
+  <p class="small muted">Licence: {{ dataset_licence }} · <a href="{{ dataset_url }}" rel="noopener">source record</a></p>
+  <p>
+    The data are SCADA measurements from a full-scale Danish wastewater treatment plant serving
+    about 350,000 population equivalent. Records lie on a one-minute grid while each individual
+    signal reports roughly every two minutes, so blank cells in the source file are the normal
+    case rather than lost data. Every signal is stored as a pair of columns, a value and a
+    quality flag.
+  </p>
+</div>
+
+<div class="panel">
+  <h2>Processing pipeline</h2>
+  <ol>
+    <li><strong>Load</strong> — read the approved file and verify the required columns exist before parsing 246 MB.</li>
+    <li><strong>Standardize</strong> — rename to analysis names, parse the mixed-offset timestamps as UTC and convert once to a single zone, coerce numerics and count every conversion failure.</li>
+    <li><strong>Filter</strong> — apply the unique filter; the retained subset and the reason for each condition are shown in the dataset explorer.</li>
+    <li><strong>Clean</strong> — drop unmatched or badly flagged readings, drop physically implausible temperatures, collapse duplicate timestamps, blank invalid inflow values while keeping the row's valid temperatures.</li>
+    <li><strong>Analyze</strong> — identify discharge phases, compute one cooling rate per phase, then the descriptive statistics, outlier flags, correlations and group comparisons.</li>
+    <li><strong>Visualize</strong> — three static graphs and two animations, all from the same analysed frames.</li>
+    <li><strong>Present</strong> — render in the protected views.</li>
+    <li><strong>Export</strong> — write the cleaned data, the numerical results and the cleaning summary to disk.</li>
+  </ol>
+  <p class="small muted">
+    The analysis package imports nothing from Flask, so the whole pipeline can be run and tested
+    from the command line with <span class="mono">python -m analysis.pipeline</span>.
+  </p>
+</div>
+
+<div class="panel">
+  <h2>Mathematical framework</h2>
+  {% if results %}
+    <p><strong>Cooling rate.</strong> {{ results.conventions.cooling_rate_equation }}</p>
+    <p><strong>Sign convention.</strong> {{ results.conventions.sign_convention }}</p>
+    <p><strong>Matched-location change.</strong> {{ results.conventions.temperature_change_note }}</p>
+    <p><strong>Variance and standard deviation.</strong> {{ results.conventions.variance }} (NumPy ddof = {{ results.conventions.ddof }}).</p>
+    <p><strong>Skewness.</strong> {{ results.conventions.skewness }}</p>
+    <p><strong>Outliers.</strong> Tukey's rule with a 1.5 × IQR fence. Flagged observations are counted and kept.</p>
+    <p><strong>Correlation.</strong> Both Pearson and Spearman are computed; the primary coefficient is chosen from the observed distribution shape and stated in the results table.</p>
+  {% else %}
+    <p class="muted">Run the analysis to populate this section from the pipeline's own conventions.</p>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <h2>Application features</h2>
+  <ul>
+    <li>Flask with Jinja2 templates, Flask-WTF validated forms and CSRF protection on every state change, Flask-SQLAlchemy over SQLite for accounts, and Flask-Login for sessions.</li>
+    <li>Passwords are stored only as a salted hash; logout is a POST carrying a CSRF token.</li>
+    <li>The dashboard, dataset explorer, methodology page, data endpoint and every research output file are behind <span class="mono">@login_required</span>. Research files are served from protected routes, not from the public static folder.</li>
+    <li>Expected failures — a missing file, a missing column, an empty subset, too few observations — raise typed errors that render a readable page rather than a stack trace.</li>
+  </ul>
+</div>
+
+<div class="panel">
+  <h2>Limitations</h2>
+  <div class="callout limitation">
+    <ul style="margin:0;padding-left:1.1rem">
+      <li>The sensors measure wastewater in the biological tanks, not in a discharge pipe. The analysis describes the stream at the tank that is discharging.</li>
+      <li>The hydraulic retention time between the two tanks is not documented, so the matched-location temperature difference is reported in degrees C and never divided by a time.</li>
+      <li>Consecutive two-minute readings are frequently identical because the signal has not refreshed. That is why the discharge phase, not the raw two-minute interval, is the unit of observation.</li>
+      <li>Temperature changes here are dominated by season, weather and influent conditions, not by an engineered cooling device.</li>
+      <li>No calibration metadata accompanies the dataset; the documented sensor uncertainty is ±5 % within ±3 degrees C of the calibration point.</li>
+      <li>A statistical outlier is not evidence of a fault. Association is not causation.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Relationship to the research paper</h2>
+  <p>
+    The IEEE paper reports the same analysis. Every figure in the paper is one of the files this
+    pipeline exports, and every number quoted there is taken from
+    <span class="mono">outputs/tables/analysis_results.json</span> produced by the same run, so the
+    paper and the application cannot disagree.
+  </p>
+  {% if results %}
+    <p class="small muted">Current run generated {{ results.generated_at }}.</p>
+  {% endif %}
+</div>
+{% endblock %}

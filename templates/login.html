@@ -1,0 +1,26 @@
+{% extends "_auth_base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block auth_title %}Sign in{% endblock %}
+{% block auth_subtitle %}Authenticate to open the protected research dashboard.{% endblock %}
+{% block auth_content %}
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="field">
+    {{ form.email.label }}
+    {{ form.email(placeholder="you@example.com", autocomplete="email", autofocus=true) }}
+    {% if form.email.errors %}<ul class="errors">{% for e in form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="field">
+    {{ form.password.label }}
+    {{ form.password(placeholder="Your password", autocomplete="current-password") }}
+    {% if form.password.errors %}<ul class="errors">{% for e in form.password.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="field">
+    <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;font-size:.92rem">
+      {{ form.remember_me() }} <span>Keep me signed in</span>
+    </label>
+  </div>
+  {{ form.submit(class="btn", style="width:100%;font-size:1rem;padding:.7rem 1.1rem") }}
+</form>
+{% endblock %}
+{% block auth_footer %}No account yet? <a href="{{ url_for('register') }}">Create one</a>.{% endblock %}

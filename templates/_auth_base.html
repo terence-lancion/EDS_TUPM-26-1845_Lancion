@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · {{ topic_id }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body class="auth-body">
+  <!-- Thermal gradient field: warm and cool zones drifting past each other -->
+  <div class="thermal-bg" aria-hidden="true"></div>
+
+  <!-- Rising bubbles, as in an aeration tank -->
+  <div class="particles" aria-hidden="true">
+    {% for i in range(6) %}
+      <span style="left:{{ (i * 5.6 + 2) | round(1) }}%;
+                   animation-duration:{{ (9 + (i % 7) * 1.7) | round(1) }}s;
+                   animation-delay:{{ (i * 0.63) | round(2) }}s;
+                   width:{{ 4 + (i % 4) * 2 }}px; height:{{ 4 + (i % 4) * 2 }}px;
+                   background:rgba({{ 34 if i % 2 else 59 }},{{ 211 if i % 2 else 130 }},{{ 238 if i % 2 else 246 }},.45);"></span>
+    {% endfor %}
+  </div>
+
+  <!-- Flowing effluent surface -->
+  <div class="liquid" aria-hidden="true">
+    <svg viewBox="0 0 1600 190" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="liquidA" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#22d3ee" stop-opacity=".30"/>
+          <stop offset="100%" stop-color="#0b1b2b" stop-opacity=".05"/>
+        </linearGradient>
+        <linearGradient id="liquidB" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3b82f6" stop-opacity=".26"/>
+          <stop offset="100%" stop-color="#07131f" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path class="wave-b" fill="url(#liquidB)"
+            d="M0,96 C100,66 200,126 300,96 C400,66 500,126 600,96 C700,66 800,126 800,96 L800,190 L0,190 Z
+               M800,96 C900,66 1000,126 1100,96 C1200,66 1300,126 1400,96 C1500,66 1600,126 1600,96 L1600,190 L800,190 Z"/>
+      <path class="wave-a" fill="url(#liquidA)"
+            d="M0,120 C100,96 200,150 300,120 C400,90 500,146 600,120 C700,94 800,144 800,120 L800,190 L0,190 Z
+               M800,120 C900,96 1000,150 1100,120 C1200,90 1300,146 1400,120 C1500,94 1600,144 1600,120 L1600,190 L800,190 Z"/>
+    </svg>
+  </div>
+
+  <section class="auth-card">
+    <!-- Animated cooling curve with a travelling temperature probe -->
+    <svg class="curve" viewBox="0 0 260 74" aria-hidden="true">
+      <defs>
+        <linearGradient id="curveGradient" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#fb7185"/>
+          <stop offset="45%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#22d3ee"/>
+        </linearGradient>
+      </defs>
+      <path class="trace" d="M12,16 C60,16 78,30 110,40 C150,52 190,52 248,52"/>
+      <circle class="probe" cx="12" cy="16" r="4.5"/>
+    </svg>
+
+    <div class="auth-head">
+      <span class="topic">{{ topic_id }} · Effluent Cooling Rates</span>
+      <h1>{% block auth_title %}{% endblock %}</h1>
+      <p>{% block auth_subtitle %}{% endblock %}</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <ul class="flashes">
+          {% for category, message in messages %}<li class="{{ category }}">{{ message }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    {% block auth_content %}{% endblock %}
+
+    <div class="auth-foot">{% block auth_footer %}{% endblock %}</div>
+  </section>
+</body>
+</html>

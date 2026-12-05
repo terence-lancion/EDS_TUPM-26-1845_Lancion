@@ -1,0 +1,18 @@
+The approved dataset is not bundled here: at 246 MB it exceeds common
+repository and upload limits. It is openly licensed (CC BY) and downloads
+without an account.
+
+  Title : Time Series Dataset for Modeling and Forecasting of N2O in
+          Wastewater Treatment (Version 4)
+  By    : L. D. Hansen, A. Rani, D. Ortiz Arroyo, P. Durdevic
+  Where : https://data.mendeley.com/datasets/xmbxhscgpr/1
+  DOI   : 10.17632/xmbxhscgpr.4
+  File  : aved_raw.csv  (245,765,293 bytes)
+
+Download it into THIS directory, then run:
+
+  python -m analysis.pipeline
+
+The filtered subset actually analysed (data/processed/discharge_phases.csv)
+IS included in this submission, and may be redistributed under CC BY with
+attribution to the authors above.

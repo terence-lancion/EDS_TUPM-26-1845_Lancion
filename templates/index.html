@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block heading %}Statistical Analysis and Visualization of Effluent Cooling Rates{% endblock %}
+{% block subheading %}{{ topic_id }} · {{ pillar }} · Computer Programming 1 Final Project</h1>{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <h2>The engineering problem</h2>
+  <p>
+    Wastewater leaving a biological treatment line carries heat as well as load. How fast that
+    effluent gains or loses temperature matters because biological treatment rates, dissolved
+    oxygen capacity and the thermal load placed on the receiving water all depend on it. The
+    difficulty is that a cooling <em>rate</em> is a derived quantity: it only means something when
+    both measurements come from the same process stream and the elapsed time between them was
+    actually measured.
+  </p>
+  <p>
+    This application takes two years of SCADA measurements from a full-scale treatment plant,
+    identifies which tank was discharging at each moment, and computes the cooling rate across
+    every complete discharge phase — then reports what those rates actually show, including where
+    they show nothing.
+  </p>
+</div>
+
+<div class="grid cols-2">
+  <div class="panel">
+    <h2>What the application does</h2>
+    <ul>
+      <li>Loads an approved, openly licensed engineering dataset and verifies its columns.</li>
+      <li>Applies a documented filter so every observation describes one identified effluent stream.</li>
+      <li>Computes cooling rates, descriptive statistics, outlier flags, correlations and group comparisons.</li>
+      <li>Renders three static graphs and two playable animations from that same analysis.</li>
+      <li>Keeps every research view behind authentication.</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <h2>Dataset</h2>
+    <p class="small">{{ dataset_citation }}</p>
+    <p class="small muted">Licence: {{ dataset_licence }}</p>
+    <p class="small"><a href="{{ dataset_url }}" rel="noopener">View the dataset record</a></p>
+    <div class="callout small">
+      The temperature sensors sit in the biological tanks, not in a discharge pipe. The analysis
+      describes the temperature of the stream at the tank that is discharging.
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Research questions</h2>
+  <ol>
+    <li>How does effluent temperature change across an observed discharge phase?</li>
+    <li>What cooling rates are typical, and how variable are they?</li>
+    <li>Do cooling rates differ between the two discharging tanks, or between the two half-year periods?</li>
+    <li>Is there a measurable association between cooling rate, effluent temperature and plant inflow?</li>
+    <li>What can, and cannot, be concluded from the observed thermal behaviour?</li>
+  </ol>
+  {% if not current_user.is_authenticated %}
+    <p style="margin-top:1rem">
+      <a class="btn" href="{{ url_for('login') }}">Sign in to view the results</a>
+      <a class="btn secondary" href="{{ url_for('register') }}">Create an account</a>
+    </p>
+  {% else %}
+    <p style="margin-top:1rem"><a class="btn" href="{{ url_for('dashboard') }}">Open the research dashboard</a></p>
+  {% endif %}
+</div>
+{% endblock %}

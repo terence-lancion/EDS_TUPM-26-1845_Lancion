@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Dataset explorer{% endblock %}
+{% block heading %}Dataset explorer{% endblock %}
+{% block subheading %}Original dataset, the unique filter, the cleaning trail, and a preview of the cleaned data.{% endblock %}
+{% block content %}
+
+{% if not results %}
+  <div class="panel">
+    <h2>No analysis has been run yet</h2>
+    <p>Open the <a href="{{ url_for('dashboard') }}">research dashboard</a> and select Run analysis.</p>
+  </div>
+{% else %}
+{% set ds = results.dataset %}
+{% set cs = results.cleaning_summary %}
+{% set uf = results.unique_filter %}
+
+<div class="panel">
+  <h2>Original dataset</h2>
+  <div class="grid cols-4">
+    {{ m.stat_card('Original rows', m.count(ds.original_row_count), 'records in the source file') }}
+    {{ m.stat_card('Columns in file', ds.columns_in_file, ds.columns_used | length ~ ' read by this analysis') }}
+    {{ m.stat_card('Coverage', ds.coverage_start[:10], 'to ' ~ ds.coverage_end[:10], 'teal') }}
+    {{ m.stat_card('Conversion failures', m.count(ds.time_parse_failures), 'timestamps that could not be parsed', 'amber') }}
+  </div>
+  <p class="small muted" style="margin-top:.9rem">
+    {{ ds.citation }}<br>Licence: {{ dataset_licence }} ·
+    <a href="{{ dataset_url }}" rel="noopener">source record</a>
+  </p>
+  {% if ds.numeric_conversion_failures %}
+    <p class="small">Numeric conversion failures by column: <span class="mono">{{ ds.numeric_conversion_failures }}</span></p>
+  {% else %}
+    <p class="small muted">No numeric conversion failures were recorded.</p>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <h2>Unique filter</h2>
+  <div class="panel-note">{{ uf.subset_name }}</div>
+  <ol>{% for condition in uf.conditions %}<li>{{ condition }}</li>{% endfor %}</ol>
+  <p><strong>Why this subset:</strong> {{ uf.rationale }}</p>
+  <p class="small muted"><strong>Unit of observation:</strong> {{ uf.unit_of_observation }}</p>
+  <p class="small">
+    Approved operating period: <span class="mono">{{ cs.filter_period_start }}</span> to
+    <span class="mono">{{ cs.filter_period_end }}</span>
+  </p>
+</div>
+
+<div class="panel">
+  <h2>Cleaning summary</h2>
+  <div class="panel-note">Every removal is counted. The original file on disk is never modified.</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Stage</th><th>Condition applied</th>
+        <th class="num">Rows in</th><th class="num">Rows out</th><th class="num">Removed</th>
+      </tr></thead>
+      <tbody>
+      {% for step in cs.steps %}
+        <tr>
+          <td>{{ step.stage }}</td>
+          <td style="white-space:normal">{{ step.description }}</td>
+          <td class="num">{{ m.count(step.rows_in) }}</td>
+          <td class="num">{{ m.count(step.rows_out) }}</td>
+          <td class="num">{{ m.count(step.rows_removed) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="grid cols-4" style="margin-top:1rem">
+    {{ m.stat_card('Duplicates removed', m.count(cs.duplicate_timestamps_removed), 'records sharing a timestamp') }}
+    {{ m.stat_card('Inflow values rejected', m.count(cs.flow_values_rejected), 'blanked, rows kept', 'amber') }}
+    {{ m.stat_card('Phases identified', m.count(cs.phases_identified), 'discharge phases') }}
+    {{ m.stat_card('Phases analysed', m.count(cs.phases_analysed), m.count(cs.phases_rejected_short) ~ ' too short or too sparse', 'teal') }}
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Comparison groups</h2>
+  <div class="grid cols-2">
+    {% for comp in results.group_comparisons %}
+      <div>
+        <h3 class="mono small">{{ comp.group_column }}</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Group</th><th class="num">n</th><th class="num">Mean rate</th><th class="num">Median rate</th></tr></thead>
+            <tbody>
+            {% for g in comp.groups %}
+              <tr><td>{{ g.group }}</td><td class="num">{{ m.count(g.count) }}</td>
+                  <td class="num">{{ m.signed(g.mean) }}</td><td class="num">{{ m.signed(g.median) }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Cleaned data preview</h2>
+  <div class="panel-note">
+    First {{ results.preview.row_count_shown }} cleaned observations, as analysed.
+    Use the download links for the complete exported files.
+  </div>
+
+  <form method="get" style="display:flex;gap:.9rem;align-items:flex-end;flex-wrap:wrap;margin-bottom:1rem">
+    <div class="field" style="margin:0;min-width:220px">
+      {{ form.outlet_tank.label }} {{ form.outlet_tank() }}
+    </div>
+    <div class="field" style="margin:0;min-width:130px">
+      {{ form.page_size.label }} {{ form.page_size() }}
+    </div>
+    <button type="submit" class="btn small">Apply</button>
+    <a class="btn secondary small" href="{{ url_for('dataset_explorer') }}">Reset</a>
+  </form>
+
+  {% if rows %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for row in rows %}
+          <tr>{% for c in columns %}
+            <td class="{{ 'num' if row[c] is number }}">
+              {%- if row[c] is none -%}<span class="muted">—</span>
+              {%- elif row[c] is float -%}{{ '{:,.4f}'.format(row[c]) }}
+              {%- else -%}{{ row[c] }}{%- endif -%}
+            </td>
+          {% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted" style="margin-top:.6rem">
+      Showing page {{ page }} of {{ page_count }} ({{ m.count(total) }} matching rows in the preview).
+      {% if page > 1 %}<a href="{{ url_for('dataset_explorer', page=page-1, outlet_tank=form.outlet_tank.data, page_size=form.page_size.data) }}">Previous</a>{% endif %}
+      {% if page < page_count %}<a href="{{ url_for('dataset_explorer', page=page+1, outlet_tank=form.outlet_tank.data, page_size=form.page_size.data) }}">Next</a>{% endif %}
+    </p>
+  {% else %}
+    <p class="muted">No rows match the selected filter.</p>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <h2>Download research outputs</h2>
+  <div class="panel-note">These links are protected; a signed-out request is sent to the sign-in page.</div>
+  <p>
+    <a class="btn secondary small" href="{{ url_for('research_table', filename='analysis_results.json') }}">analysis_results.json</a>
+    <a class="btn secondary small" href="{{ url_for('research_table', filename='descriptive_statistics.csv') }}">descriptive_statistics.csv</a>
+    <a class="btn secondary small" href="{{ url_for('research_table', filename='group_comparison.csv') }}">group_comparison.csv</a>
+    <a class="btn secondary small" href="{{ url_for('research_table', filename='cleaning_summary.json') }}">cleaning_summary.json</a>
+    <a class="btn secondary small" href="{{ url_for('research_data', filename='discharge_phases.csv') }}">discharge_phases.csv</a>
+  </p>
+</div>
+{% endif %}
+{% endblock %}

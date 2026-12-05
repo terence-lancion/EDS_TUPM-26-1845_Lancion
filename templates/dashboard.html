@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Research dashboard{% endblock %}
+{% block heading %}Research dashboard{% endblock %}
+{% block subheading %}Every value on this page comes from the most recent pipeline run.{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <form method="post" style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
+    {{ form.hidden_tag() }}
+    {{ form.submit(class="btn") }}
+    <span class="muted small">
+      Runs the full pipeline on the approved dataset: load, standardize, filter, clean,
+      compute, visualize, export.
+    </span>
+  </form>
+</div>
+
+{% if error %}
+  <div class="panel">
+    <h2>The analysis could not be completed</h2>
+    <div class="callout limitation">{{ error }}</div>
+  </div>
+{% endif %}
+
+{% if not results %}
+  <div class="panel">
+    <h2>No analysis has been run yet</h2>
+    <p>Select <strong>Run analysis</strong> above to generate the results, figures and animations.</p>
+  </div>
+{% else %}
+{% set ds = results.dataset %}
+{% set cs = results.cleaning_summary %}
+{% set tm = results.thermal_monitoring %}
+
+<!-- ====================================================== A. Overview -->
+<div class="panel">
+  <h2>A · Overview</h2>
+  <div class="panel-note">
+    Generated {{ results.generated_at }} ({{ results.source }}) ·
+    pipeline time {{ m.num(results.timings.total_s, 2) }} s
+  </div>
+  <div class="grid cols-4">
+    {{ m.stat_card('Topic', topic_id, topic_name) }}
+    {{ m.stat_card('Observations analysed', m.count(cs.phases_analysed), 'discharge phases') }}
+    {{ m.stat_card('Records retained', m.count(cs.rows_retained), 'of ' ~ '{:,}'.format(ds.original_row_count) ~ ' original rows') }}
+    {{ m.stat_card('Analysis status', 'Complete', ds.coverage_start[:10] ~ ' to ' ~ ds.coverage_end[:10], 'teal') }}
+  </div>
+  <p class="small muted" style="margin-top:.9rem">
+    Dataset: {{ ds.citation }}<br>
+    Licence: {{ dataset_licence }} · File <span class="mono">{{ ds.file }}</span>
+    ({{ m.count(ds.file_size_bytes // 1048576) }} MB, {{ ds.columns_in_file }} columns,
+    {{ ds.columns_used | length }} used)
+  </p>
+</div>
+
+<!-- =============================================== B. Thermal monitoring -->
+<div class="panel">
+  <h2>B · Thermal monitoring</h2>
+  <div class="panel-note">
+    Measured temperatures of the discharging tank, and the cooling rates derived from them.
+  </div>
+  <div class="grid cols-3">
+    {{ m.stat_card('First measured temperature', m.num(tm.initial_temperature_c, 3), 'degrees C, at ' ~ tm.observation_window_start[:16]) }}
+    {{ m.stat_card('Last measured temperature', m.num(tm.final_temperature_c, 3), 'degrees C, at ' ~ tm.observation_window_end[:16]) }}
+    {{ m.stat_card('Observed range', m.num(tm.lowest_effluent_temperature_c, 2) ~ ' to ' ~ m.num(tm.highest_effluent_temperature_c, 2), 'degrees C', 'teal') }}
+    {{ m.stat_card('Mean cooling rate', m.signed(tm.mean_cooling_rate_c_per_min), 'degrees C per minute (' ~ '{:+.5f}'.format(tm.mean_cooling_rate_c_per_hour) ~ ' per hour)', 'amber') }}
+    {{ m.stat_card('Highest cooling rate', m.signed(tm.highest_cooling_rate_c_per_min), 'degrees C per minute', 'cyan') }}
+    {{ m.stat_card('Lowest cooling rate', m.signed(tm.lowest_cooling_rate_c_per_min), 'degrees C per minute (negative = warmed)', 'rose') }}
+  </div>
+  <p class="small muted" style="margin-top:.8rem">
+    Of {{ m.count(cs.phases_analysed) }} discharge phases,
+    <strong>{{ m.count(tm.phases_that_cooled) }}</strong> cooled,
+    <strong>{{ m.count(tm.phases_that_warmed) }}</strong> warmed and
+    <strong>{{ m.count(tm.phases_unchanged) }}</strong> showed no change.
+  </p>
+  <div class="callout small">
+    <strong>Equation.</strong> {{ results.conventions.cooling_rate_equation }}
+  </div>
+</div>
+
+<!-- ============================================ C. Statistical analysis -->
+<div class="panel">
+  <h2>C · Statistical analysis</h2>
+
+  <h3>Descriptive statistics</h3>
+  <div class="panel-note">
+    {{ results.conventions.variance }}. Skewness: {{ results.conventions.skewness }}.
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Variable</th><th>Unit</th><th class="num">n</th><th class="num">Mean</th>
+        <th class="num">Median</th><th class="num">Min</th><th class="num">Max</th>
+        <th class="num">Range</th><th class="num">Std dev</th><th class="num">Variance</th>
+        <th class="num">Skewness</th><th class="num">IQR</th>
+      </tr></thead>
+      <tbody>
+      {% for s in results.descriptive_statistics %}
+        <tr>
+          <td class="mono">{{ s.variable }}</td><td class="small">{{ s.unit }}</td>
+          <td class="num">{{ m.count(s.count) }}</td>
+          <td class="num">{{ m.signed(s.mean) }}</td>
+          <td class="num">{{ m.signed(s.median) }}</td>
+          <td class="num">{{ m.signed(s.minimum) }}</td>
+          <td class="num">{{ m.signed(s.maximum) }}</td>
+          <td class="num">{{ m.num(s.range, 6) }}</td>
+          <td class="num">{{ m.num(s.standard_deviation, 6) }}</td>
+          <td class="num">{{ '{:.3e}'.format(s.variance) if s.variance is not none else '—' }}</td>
+          <td class="num">{{ m.signed(s.skewness, 3) }}</td>
+          <td class="num">{{ m.num(s.iqr, 6) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% set rate = results.descriptive_statistics[0] %}
+  <p class="small" style="margin-top:.7rem">
+    <strong>Reading this:</strong> the mean cooling rate is {{ m.signed(rate.mean) }} and the median
+    {{ m.signed(rate.median) }} degrees C per minute. The mean sits
+    {% if rate.mean is not none and rate.median is not none and rate.mean > rate.median %}above{% else %}below{% endif %}
+    the median and the skewness is {{ m.signed(rate.skewness, 2) }}, so the distribution is
+    {% if rate.skewness is not none and rate.skewness|abs > 1 %}strongly asymmetric: a small number of
+    extreme phases pull the mean away from the typical value, and the median is the better summary
+    {% else %}close to symmetric{% endif %}.
+  </p>
+
+  <h3 style="margin-top:1.4rem">Outlier assessment (Tukey IQR rule)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Variable</th><th class="num">n</th><th class="num">Q1</th><th class="num">Q3</th>
+        <th class="num">IQR</th><th class="num">Lower bound</th><th class="num">Upper bound</th>
+        <th class="num">Flagged</th><th class="num">% flagged</th>
+      </tr></thead>
+      <tbody>
+      {% for o in results.outlier_assessment %}
+        <tr>
+          <td class="mono">{{ o.variable }}</td>
+          <td class="num">{{ m.count(o.count) }}</td>
+          <td class="num">{{ m.signed(o.q1) }}</td><td class="num">{{ m.signed(o.q3) }}</td>
+          <td class="num">{{ m.num(o.iqr, 6) }}</td>
+          <td class="num">{{ m.signed(o.lower_bound) }}</td><td class="num">{{ m.signed(o.upper_bound) }}</td>
+          <td class="num">{{ m.count(o.flagged_total) }}</td>
+          <td class="num">{{ m.num(o.flagged_percent, 2) }}%</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="callout small" style="margin-top:.7rem">
+    {{ results.outlier_assessment[0].action_taken }}
+    An unusually fast change at a treatment plant may equally reflect a storm inflow, a process
+    phase change, or a sensor artefact; this dataset does not contain the information needed to
+    tell those apart.
+  </div>
+
+  <h3 style="margin-top:1.4rem">Correlation</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Variable X</th><th>Variable Y</th><th class="num">n</th>
+        <th class="num">Pearson r</th><th class="num">Spearman rho</th><th>Primary</th>
+      </tr></thead>
+      <tbody>
+      {% for c in results.correlations %}
+        <tr>
+          <td class="mono">{{ c.x }}</td><td class="mono">{{ c.y }}</td>
+          <td class="num">{{ m.count(c.n) }}</td>
+          <td class="num">{{ m.signed(c.pearson_r, 4) }}</td>
+          <td class="num">{{ m.signed(c.spearman_rho, 4) }}</td>
+          <td class="small">{{ c.primary or '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted" style="margin-top:.6rem">{{ results.correlations[0].note }}</p>
+  <div class="callout small">{{ results.correlations[0].caution }}</div>
+
+  <h3 style="margin-top:1.4rem">Group comparison</h3>
+  {% for comp in results.group_comparisons %}
+    <h4 class="muted small" style="text-transform:uppercase;letter-spacing:.08em">{{ comp.group_column }}</h4>
+    <div class="table-wrap" style="margin-bottom:.8rem">
+      <table>
+        <thead><tr>
+          <th>Group</th><th class="num">n</th><th class="num">Mean</th><th class="num">Median</th>
+          <th class="num">Std dev</th><th class="num">Min</th><th class="num">Max</th><th class="num">Skewness</th>
+        </tr></thead>
+        <tbody>
+        {% for g in comp.groups %}
+          <tr>
+            <td>{{ g.group }}</td>
+            <td class="num">{{ m.count(g.count) }}</td>
+            <td class="num">{{ m.signed(g.mean) }}</td>
+            <td class="num">{{ m.signed(g.median) }}</td>
+            <td class="num">{{ m.num(g.standard_deviation, 6) }}</td>
+            <td class="num">{{ m.signed(g.minimum) }}</td>
+            <td class="num">{{ m.signed(g.maximum) }}</td>
+            <td class="num">{{ m.signed(g.skewness, 2) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if comp.mean_difference is defined %}
+      <p class="small">
+        Difference in means ({{ comp.difference_described_as }}):
+        <strong>{{ m.signed(comp.mean_difference) }}</strong> degrees C per minute;
+        difference in medians <strong>{{ m.signed(comp.median_difference) }}</strong>.
+        Units are degrees C per minute, and the denominators are the group sizes shown above.
+      </p>
+    {% endif %}
+  {% endfor %}
+</div>
+
+<!-- =============================================== D. Visual analytics -->
+<div class="panel">
+  <h2>D · Visual analytics</h2>
+  <div class="panel-note">All five visualizations are generated by the pipeline from the analysed data.</div>
+
+  {% for fig in results.static_figures %}
+    <figure>
+      <img src="{{ url_for('research_figure', filename=fig.file.split('/')[-1]) }}" alt="{{ fig.title }}">
+      <figcaption><strong>{{ loop.index }}. {{ fig.title }}.</strong> {{ fig.question }}</figcaption>
+    </figure>
+  {% endfor %}
+
+  {% for anim in results.animations %}
+    <h3 style="margin-top:1.2rem">Animation {{ loop.index }} · {{ anim.title }}</h3>
+    <p class="small muted">
+      Frame variable: <strong>{{ anim.frame_variable }}</strong> ({{ anim.frames }} frames) ·
+      units: {{ anim.units }} · use the Play and Pause buttons inside the figure.
+    </p>
+    <iframe class="animation-frame"
+            src="{{ url_for('research_animation', filename=anim.file.split('/')[-1]) }}"
+            title="{{ anim.title }}" loading="lazy"></iframe>
+    <p class="small"><strong>What it reveals:</strong> {{ anim.reveals }}</p>
+  {% endfor %}
+</div>
+
+<!-- ======================================= E. Engineering interpretation -->
+<div class="panel">
+  <h2>E · Engineering interpretation</h2>
+  {% set tankcomp = results.group_comparisons[0] %}
+  {% set seasoncomp = results.group_comparisons[1] %}
+  <p>
+    Across {{ m.count(cs.phases_analysed) }} discharge phases the mean cooling rate is
+    {{ m.signed(tm.mean_cooling_rate_c_per_min) }} degrees C per minute, which is
+    {{ m.signed(tm.mean_cooling_rate_c_per_hour, 5) }} degrees C per hour. A rate of this size means
+    the discharging tank's temperature is nearly stationary over the length of a single phase: the
+    thermal inertia of a full-scale biological tank is large compared with anything that happens
+    within an hour.
+  </p>
+  <p>
+    <strong>Between the two tanks</strong> ({{ tankcomp.groups[0].group }} versus
+    {{ tankcomp.groups[1].group }}) the difference in means is
+    {{ m.signed(tankcomp.mean_difference) }} degrees C per minute, against group standard
+    deviations of about {{ m.num(tankcomp.groups[0].standard_deviation, 6) }}. The two tanks of the
+    same line therefore behave alike thermally — a null result, and the expected one for two
+    vessels sharing an influent and an aeration system.
+  </p>
+  <p>
+    <strong>Between the two half-year periods</strong> the difference in means is
+    {{ m.signed(seasoncomp.mean_difference) }} degrees C per minute
+    ({{ seasoncomp.difference_described_as }}), which is
+    {% if seasoncomp.mean_difference is not none and tankcomp.mean_difference is not none
+          and (seasoncomp.mean_difference|abs) > (tankcomp.mean_difference|abs) %}larger than{% else %}comparable to{% endif %}
+    the between-tank difference. This is the substantive finding: within-phase thermal behaviour
+    differs by season, while the choice of discharging tank does not change it.
+  </p>
+  <div class="callout limitation">
+    <strong>What this does not establish.</strong> These rates describe observed thermal behaviour
+    of one treatment line over two years. They do not establish treatment efficiency, regulatory
+    compliance, or environmental safety, and no causal claim is made: a correlation between
+    cooling rate and inflow describes association only. The sensors measure tank contents rather
+    than a discharge pipe, no calibration metadata accompanies the dataset, and the reported
+    sensor uncertainty is ±5 % within ±3 degrees C of the calibration point.
+  </div>
+</div>
+{% endif %}
+{% endblock %}

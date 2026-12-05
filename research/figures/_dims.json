@@ -1,0 +1,54 @@
+{
+ "paper_anim1_frame1.png": [
+  2150,
+  1250
+ ],
+ "paper_anim1_frame2.png": [
+  2150,
+  1250
+ ],
+ "paper_anim2_frame1.png": [
+  2150,
+  1250
+ ],
+ "paper_anim2_frame2.png": [
+  2150,
+  1250
+ ],
+ "paper_fig1_pipeline.png": [
+  1101,
+  1432
+ ],
+ "paper_fig2_cooling_curve.png": [
+  1339,
+  915
+ ],
+ "paper_fig3_rate_distribution.png": [
+  1281,
+  954
+ ],
+ "paper_fig4_rate_comparison.png": [
+  1326,
+  1326
+ ],
+ "paper_fig5_anim1.jpg": [
+  2150,
+  2514
+ ],
+ "paper_fig6_anim2.jpg": [
+  2150,
+  2514
+ ],
+ "paper_fig7_interface.jpg": [
+  1150,
+  1871
+ ],
+ "paper_ui_dashboard.png": [
+  1150,
+  1000
+ ],
+ "paper_ui_signin.png": [
+  1100,
+  820
+ ]
+}

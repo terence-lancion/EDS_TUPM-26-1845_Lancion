@@ -1,0 +1,34 @@
+{% extends "_auth_base.html" %}
+{% block title %}Sign up{% endblock %}
+{% block auth_title %}Create an account{% endblock %}
+{% block auth_subtitle %}Registration is required before the research results can be viewed.{% endblock %}
+{% block auth_content %}
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="field">
+    {{ form.full_name.label }}
+    {{ form.full_name(placeholder="Your full name", autocomplete="name", autofocus=true) }}
+    {% if form.full_name.errors %}<ul class="errors">{% for e in form.full_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="field">
+    {{ form.email.label }}
+    {{ form.email(placeholder="you@example.com", autocomplete="email") }}
+    {% if form.email.errors %}<ul class="errors">{% for e in form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="field">
+    {{ form.password.label }}
+    {{ form.password(placeholder="At least 8 characters", autocomplete="new-password") }}
+    {% if form.password.errors %}<ul class="errors">{% for e in form.password.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="field">
+    {{ form.confirm_password.label }}
+    {{ form.confirm_password(placeholder="Re-enter your password", autocomplete="new-password") }}
+    {% if form.confirm_password.errors %}<ul class="errors">{% for e in form.confirm_password.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  {{ form.submit(class="btn", style="width:100%") }}
+</form>
+<p class="small muted" style="margin-top:.8rem">
+  Passwords are stored only as a salted hash. The plaintext is never written to the database.
+</p>
+{% endblock %}
+{% block auth_footer %}Already registered? <a href="{{ url_for('login') }}">Sign in</a>.{% endblock %}

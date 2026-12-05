@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block subheading %}Error {{ code }}{% endblock %}
+{% block content %}
+<div class="panel">
+  <p>{{ message }}</p>
+  <a class="btn secondary" href="{{ url_for('index') }}">Home</a>
+  {% if current_user.is_authenticated %}
+    <a class="btn secondary" href="{{ url_for('dashboard') }}">Research dashboard</a>
+  {% else %}
+    <a class="btn secondary" href="{{ url_for('login') }}">Sign in</a>
+  {% endif %}
+</div>
+{% endblock %}

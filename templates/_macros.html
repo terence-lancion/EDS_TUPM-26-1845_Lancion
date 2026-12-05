@@ -1,0 +1,25 @@
+{# Shared formatting helpers. A value that could not be computed renders as
+   "not available", never as a zero. #}
+
+{% macro num(value, places=4) -%}
+  {%- if value is none -%}<span class="muted">not available</span>
+  {%- else -%}{{ '{:,.{p}f}'.format(value, p=places) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro signed(value, places=6) -%}
+  {%- if value is none -%}<span class="muted">not available</span>
+  {%- else -%}{{ '{:+,.{p}f}'.format(value, p=places) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro count(value) -%}
+  {%- if value is none -%}<span class="muted">not available</span>
+  {%- else -%}{{ '{:,}'.format(value) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro stat_card(label, value, unit='', accent='cyan') -%}
+<div class="stat accent-{{ accent }}">
+  <div class="label">{{ label }}</div>
+  <div class="value">{{ value }}</div>
+  {% if unit %}<div class="unit">{{ unit }}</div>{% endif %}
+</div>
+{%- endmacro %}
